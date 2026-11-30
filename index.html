@@ -1,4 +1,4 @@
-<!doctype html><html lang="en-GB"><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>@font-face{font-family:'Comic Sans MS';src:local('Comic Sans MS'),local('ComicSansMS'),local('Comic Neue'),local('ComicNeue-Regular'),local('Chalkboard SE'),local('Comic Sans')}@font-face{font-family:'Comic Sans MS';font-weight:bold;src:local('Comic Sans MS Bold'),local('Comic Sans MS-Bold'),local('ComicSansMS-Bold'),local('Comic Neue Bold'),local('ComicNeue-Bold'),local('Chalkboard SE Bold')}svg text,svg tspan{text-decoration-skip-ink:none;-webkit-text-decoration-skip:none;text-decoration-skip:none}#stage svg tspan:not(:has(tspan)){white-space:pre}:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}#printroot{display:none}
+<!doctype html><html lang="en-GB"><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>@font-face{font-family:'Comic Sans MS';src:local('Comic Sans MS'),local('ComicSansMS'),local('Comic Neue'),local('ComicNeue-Regular'),local('Chalkboard SE'),local('Comic Sans')}@font-face{font-family:'Comic Sans MS';font-weight:bold;src:local('Comic Sans MS Bold'),local('Comic Sans MS-Bold'),local('ComicSansMS-Bold'),local('Comic Neue Bold'),local('ComicNeue-Bold'),local('Chalkboard SE Bold')}#stage svg tspan[data-ulo]{text-decoration:none}svg text,svg tspan{text-decoration-skip-ink:none;-webkit-text-decoration-skip:none;text-decoration-skip:none}#stage svg tspan:not(:has(tspan)){white-space:pre}:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}#printroot{display:none}
 @media print{body>*:not(#printroot){display:none!important}html,body{background:#fff!important;height:auto!important;overflow:visible!important}
 #printroot{display:block!important}#printroot .sheet{page-break-after:always;break-after:page;box-sizing:border-box;display:grid;gap:4mm;overflow:hidden;position:relative}
 #printroot .sheet:last-child{page-break-after:auto;break-after:auto}#printroot .cell{display:flex;align-items:center;justify-content:center;min-width:0;min-height:0;overflow:hidden}
@@ -571,6 +571,7 @@ function buildThumbs(){
 function ulRender(sv){
   if(!sv||!sv.isConnected||!sv.getScreenCTM)return;var o=sv.__ulo;if(o){o.disconnect();o.takeRecords()}
   var old=sv.querySelector('#__ulf');if(old)old.remove();
+  Array.prototype.forEach.call(sv.querySelectorAll('[data-ulo]'),function(e){e.removeAttribute('data-ulo')});
   var ts=sv.querySelectorAll('tspan[text-decoration~="underline"]'),g=null,NSs='http://www.w3.org/2000/svg';
   if(ts.length){try{var inv=sv.getScreenCTM().inverse(),SC=sv.getScreenCTM(),occ=null;
     /* things drawn after a text with a solid fill hide it, so they must hide its underline too (SMART pages often cover old text with a filled shape) */
@@ -589,6 +590,7 @@ function ulRender(sv){
       var M=inv.multiply(tx.getScreenCTM()),fs=parseFloat(t.getAttribute('font-size'))||parseFloat(getComputedStyle(t).fontSize)||16,dy=fs*.07;
       var p1=new DOMPoint(a.x,a.y+dy).matrixTransform(M),p2=new DOMPoint(b.x,b.y+dy).matrixTransform(M);
       if(!isFinite(p1.x+p1.y+p2.x+p2.y))return;
+      t.setAttribute('data-ulo','1');
       if(!g){g=document.createElementNS(NSs,'g');g.setAttribute('id','__ulf');g.setAttribute('pointer-events','none')}
       var s1=new DOMPoint(p1.x,p1.y).matrixTransform(SC),s2=new DOMPoint(p2.x,p2.y).matrixTransform(SC),N=Math.max(2,Math.min(400,Math.ceil(Math.hypot(s2.x-s1.x,s2.y-s1.y)/3))),runs=[],st=-1;
       for(var k=0;k<=N;k++){var f=k/N,v=!hid(tx,s1.x+(s2.x-s1.x)*f,s1.y+(s2.y-s1.y)*f);if(v&&st<0)st=k;if((!v||k===N)&&st>=0){runs.push([st/N,(v?k:k-1)/N]);st=-1}}
@@ -654,6 +656,7 @@ function ulInstall(sv){
     if(document.fonts&&document.fonts.ready)document.fonts.ready.then(function(){ulRender(sv)});setTimeout(function(){ulRender(sv)},600)})}
 function pfixDom(sv){
   ulInstall(sv);
+  Array.prototype.forEach.call(sv.querySelectorAll('text[editwidth]'),function(t){if(/scale\(/.test(t.getAttribute('transform')||'')){try{tBake(t,1)}catch(e){}}});
   Array.prototype.forEach.call(sv.querySelectorAll('text'),function(t){if(t.hasAttributeNS(XM,'space'))return;var ok=true,need=false;(function w(n){for(var c=n.firstChild;c;c=c.nextSibling){if(c.nodeType===3){if(n.children.length&&!c.nodeValue.trim())ok=false;else if(/\s\s|^\s|\s$/.test(c.nodeValue))need=true}else if(c.nodeType===1)w(c)}})(t);if(ok&&need){t.setAttributeNS(XM,'xml:space','preserve');t.setAttribute('data-xs','1')}});
   Array.prototype.forEach.call(sv.querySelectorAll('tspan[textLength]:not([lengthAdjust])'),function(t){t.setAttribute('lengthAdjust','spacingAndGlyphs');t.setAttribute('data-la','1')});
   /* SMART stores some page content inside a zero-size pattern filled into a rect (e.g. TopLeftPattern); SMART draws it, browsers do not. Show it, and undo the change when saving (see ser). */
@@ -666,7 +669,7 @@ function pfixDom(sv){
     r.setAttribute('data-pfix',['x','y','width','height'].map(function(k){return r.getAttribute(k)||''}).join('|'));r.setAttribute('x',0);r.setAttribute('y',0);r.setAttribute('width',W);r.setAttribute('height',H);r.setAttribute('pointer-events','none');
   });
 }
-function pfixUndo(c){Array.prototype.forEach.call(c.querySelectorAll('[data-xs]'),function(e){e.removeAttributeNS(XM,'space');e.removeAttribute('data-xs')});Array.prototype.forEach.call(c.querySelectorAll('[data-la]'),function(e){e.removeAttribute('lengthAdjust');e.removeAttribute('data-la')});Array.prototype.forEach.call(c.querySelectorAll('[data-pfix]'),function(e){
+function pfixUndo(c){Array.prototype.forEach.call(c.querySelectorAll('[data-ulo]'),function(e){e.removeAttribute('data-ulo')});Array.prototype.forEach.call(c.querySelectorAll('[data-xs]'),function(e){e.removeAttributeNS(XM,'space');e.removeAttribute('data-xs')});Array.prototype.forEach.call(c.querySelectorAll('[data-la]'),function(e){e.removeAttribute('lengthAdjust');e.removeAttribute('data-la')});Array.prototype.forEach.call(c.querySelectorAll('[data-pfix]'),function(e){
   var v=e.getAttribute('data-pfix').split('|'),k=e.tagName==='pattern'?['width','height']:['x','y','width','height'];
   k.forEach(function(a,i){if(v[i]==='')e.removeAttribute(a);else e.setAttribute(a,v[i])});e.removeAttribute('data-pfix');if(e.tagName!=='pattern')e.removeAttribute('pointer-events')})}
 var showTok=0;
@@ -1614,7 +1617,7 @@ ICON.table='<rect x="3" y="4" width="18" height="16" rx="1.5"/><path d="M3 9.5h1
 function icon(n){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(ICON[n]||SHI[n]||'')+'</svg>'}
 Array.prototype.forEach.call(document.querySelectorAll('[data-i]'),function(e){e.insertAdjacentHTML('afterbegin',icon(e.dataset.i));if(e.title&&!e.getAttribute('aria-label'))e.setAttribute('aria-label',e.title)});
 
-var PAPAYA_VERSION='0.702',PAPAYA_LABEL='0.7 (beta)';
+var PAPAYA_VERSION='0.704',PAPAYA_LABEL='0.7 (beta)';
 function setTitle(){var n=pages.length;$('title').textContent=n?fname+' - Papaya'+(dirty?' *':''):'Papaya'}
 function sync(){setTitle();
   Array.prototype.forEach.call(document.querySelectorAll('[data-click]'),function(e){var t=$(e.dataset.click);e.disabled=!t||t.disabled||(e.hasAttribute('data-sel')&&!sel)});
@@ -1776,10 +1779,23 @@ function hasText(){return !!sel&&sel.tagName==='text'}
 function tScale(el){var m=/scale\(\s*([-\d.eE+]+)/.exec(el.getAttribute('transform')||'');return m?(parseFloat(m[1])||1):1}
 function tSize(){var L=leaves();return L.length?(parseFloat(L[0].getAttribute('font-size'))||16)*tScale(sel):16}
 /* resizing text scales the whole box, so line spacing and wrapping stay as they were */
-function setTextScale(f){var tr=sel.getAttribute('transform')||'';
-  if(/scale\(/.test(tr))tr=tr.replace(/scale\(\s*([-\d.eE+]+)(?:[\s,]+([-\d.eE+]+))?\s*\)/,function(a,x,y){return 'scale('+(+x*f)+(y!==undefined?','+(+y*f):'')+')'});
-  else tr=(tr?tr+' ':'')+'scale('+f+')';
-  sel.setAttribute('transform',tr)}
+function tBake(el,f){var tr=el.getAttribute('transform')||'',m0=/scale\(\s*([-\d.eE+]+)/.exec(tr),k=(f||1)*(m0?(parseFloat(m0[1])||1):1),nm=function(v){return String(Math.round(v*1000)/1000)};
+  tr=tr.replace(/\s*scale\([^)]*\)/g,'');
+  var ew0=parseFloat(el.getAttribute('editwidth'))||0,eh0=parseFloat(el.getAttribute('editheight'))||0;
+  if(Math.abs(k-1)>1e-6){
+    var mu=function(e,a){var v=parseFloat(e.getAttribute(a));if(isFinite(v))e.setAttribute(a,nm(v*k))};
+    ['editwidth','editheight','data-lx','font-size'].forEach(function(a){mu(el,a)});
+    Array.prototype.forEach.call(el.querySelectorAll('*'),function(t){['font-size','x','y','textLength'].forEach(function(a){mu(t,a)})})}
+  /* SMART does not understand scale() on text: the size lives in the font size, the box size and the line positions, and the rotation centre stays in the middle of the box */
+  var ew=parseFloat(el.getAttribute('editwidth'))||0,eh=parseFloat(el.getAttribute('editheight'))||0,re=/rotate\(\s*([-\d.eE+]+)\s*,\s*([-\d.eE+]+)\s*,\s*([-\d.eE+]+)\s*\)/g,last=null,mm;
+  while((mm=re.exec(tr)))last=mm;
+  if(last&&ew>0){var a=parseFloat(last[1])||0,cx0=parseFloat(last[2]),cy0=parseFloat(last[3]),cx=ew/2,cy=eh/2;
+    var before=tr.slice(0,last.index),after=tr.slice(last.index+last[0].length);
+    if(Math.abs(a)>1e-6){var t=/translate\(\s*([-\d.eE+]+)[\s,]+([-\d.eE+]+)\s*\)\s*$/.exec(before);
+      if(t){var r=a*Math.PI/180,c=Math.cos(r),s=Math.sin(r),dx=cx0-cx,dy=cy0-cy,tx=parseFloat(t[1])+(dx-(c*dx-s*dy)),ty=parseFloat(t[2])+(dy-(s*dx+c*dy));before=before.slice(0,t.index)+'translate('+nm(tx)+','+nm(ty)+')'}}
+    tr=before+'rotate('+nm(a)+','+nm(cx)+','+nm(cy)+')'+after}
+  if(tr.trim()===''){el.removeAttribute('transform')}else el.setAttribute('transform',tr.trim())}
+function setTextScale(f){tBake(sel,f)}
 function tEdit(fn){if(!hasText()){if(textOn){var d=document.createElementNS(NS,'tspan');d.setAttribute('font-family',TDEF.ff);d.setAttribute('fill',TDEF.col);if(TDEF.b)d.setAttribute('font-weight','bold');if(TDEF.i)d.setAttribute('font-style','italic');if(TDEF.u)d.setAttribute('text-decoration','underline');fn([d]);
     TDEF.ff=(d.getAttribute('font-family')||'Arial').split(',')[0].replace(/['"]/g,'').trim();TDEF.col=d.getAttribute('fill')||'#000000';TDEF.b=TS.b.on(d.getAttribute('font-weight'))?1:0;TDEF.i=TS.i.on(d.getAttribute('font-style'))?1:0;TDEF.u=TS.u.on(d.getAttribute('text-decoration'))?1:0;tDefRefresh()}return}if(sel.getAttribute('locked')){say('Unlock it first to change it.');return}snap();fn(leaves());commit();thumb(cur);drawSel();ui()}
 function clean(l){l.removeAttribute('textLength');l.removeAttribute('lengthAdjust')}
@@ -1891,6 +1907,8 @@ function tWrap(m,chars,avail){var lines=[],line=[],w=0,i=0,n=chars.length;
     i=j}
   lines.push(line);return lines}
 function tLine(m,line,P,y,pad,avail,out){
+  /* SMART keeps each wrapped line in its own plain <tspan> inside the paragraph */
+  if(P.lw&&P.node!==m.el){P.wrap=document.createElementNS(NS,'tspan');P.node.appendChild(P.wrap)}
   var trail=0;while(line.length&&line[line.length-1].c===' '){line.pop();trail++}
   if(!line.length)return;
   var runs=[],cur=null,lw=0;
@@ -1900,11 +1918,14 @@ function tLine(m,line,P,y,pad,avail,out){
     l.setAttribute('fill',st.fill);l.setAttribute('font-size',st.fs);l.setAttribute('font-family',st.ff);
     if(st.fw)l.setAttribute('font-weight',st.fw);if(st.fst)l.setAttribute('font-style',st.fst);if(st.td)l.setAttribute('text-decoration',st.td);
     l.setAttribute('x',Math.round(x0*100)/100);l.setAttribute('y',Math.round(y*100)/100);l.textContent=r.t;
-    (P.cont||P.node).appendChild(l);out.push(l);x0+=r.w});
+    (P.wrap||P.cont||P.node).appendChild(l);out.push(l);x0+=r.w});
   /* SMART joins wrapped lines back into one paragraph, so the space at the wrap must stay in the text (it takes no room here) */
   if(trail&&out.length)out[out.length-1].textContent+=' '}
 function tLayout(m,W){var pad=m.pad,avail=Math.max(W-2*pad,24)-2,out=[],y=m.y0;
   (m.leaves||[]).forEach(function(l){if(l.parentNode)l.parentNode.removeChild(l)});
+  /* the old line wrappers are now empty: remove them so the file has no stray empty <tspan/> (SMART can misplace such text) */
+  m.paras.forEach(function(P){if(P.node===m.el||!P.L||!P.L.length)return;P.lw=true;
+    var ch=true;while(ch){ch=false;Array.prototype.slice.call(P.node.querySelectorAll('tspan')).forEach(function(w){if(!w.attributes.length&&!w.firstChild&&w.parentNode){w.parentNode.removeChild(w);ch=true}})}});
   m.paras.forEach(function(P){tWrap(m,P.chars,avail).forEach(function(line){tLine(m,line,P,y,pad,avail,out);y+=m.lh});y+=m.pgap});
   m.leaves=out;
   m.el.setAttribute('editwidth',String(Math.round(W)));m.el.setAttribute('forcewidth','1');m.el.setAttribute('editheight',String(Math.ceil(y-m.lh-m.pgap+m.lh*.4+4)));m.el.setAttribute('data-lx',String(m.pad))}
@@ -1998,7 +2019,12 @@ function thMove(e){var d=drag;if(!d.moved){d.moved=true;snap();if(d.kind==='l'||
   var p=pt(e);
   if(d.kind==='l'||d.kind==='r'){var q=new DOMPoint(p.x,p.y).matrixTransform(d.m.inverse()),q0=new DOMPoint(d.s.x,d.s.y).matrixTransform(d.m.inverse()),dx=q.x-q0.x,W=Math.max(60,d.kind==='r'?d.W+dx:d.W-dx),eff=d.kind==='l'?d.W-W:0;
     sel.setAttribute('transform',shift(d.tr,d.m.a*eff,d.m.b*eff));tLayout(d.model,W)}
-  else if(d.kind==='tbr'){var f=Math.hypot(p.x-d.o.x,p.y-d.o.y)/(Math.hypot(d.s.x-d.o.x,d.s.y-d.o.y)||1);f=Math.max(.2,Math.min(8,f));sel.setAttribute('transform',d.tr);setTextScale(f)}
+  else if(d.kind==='tbr'){var f=Math.hypot(p.x-d.o.x,p.y-d.o.y)/(Math.hypot(d.s.x-d.o.x,d.s.y-d.o.y)||1);f=Math.max(.2,Math.min(8,f));
+    if(!d.base)d.base=sel.cloneNode(true);
+    Array.prototype.slice.call(sel.attributes).forEach(function(at){if(!d.base.hasAttribute(at.name))sel.removeAttribute(at.name)});
+    Array.prototype.forEach.call(d.base.attributes,function(at){sel.setAttribute(at.name,at.value)});
+    while(sel.firstChild)sel.removeChild(sel.firstChild);Array.prototype.forEach.call(d.base.childNodes,function(n){sel.appendChild(n.cloneNode(true))});
+    setTextScale(f)}
   else if(d.kind==='rot'){var a=(Math.atan2(p.y-d.c.y,p.x-d.c.x)-d.a0)*180/Math.PI;if(e.shiftKey)a=Math.round(a/15)*15;sel.setAttribute('transform','rotate('+a.toFixed(2)+','+d.c.x+','+d.c.y+') '+d.tr)}
   drawSel()}
 function thUp(){if(drag&&drag.moved){commit();thumb(cur)}drag=null;drawSel();ui()}
