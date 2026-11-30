@@ -1,7 +1,7 @@
 {
  "name": "Papaya",
  "short_name": "Papaya",
- "description": "Open, edit and present SMART Notebook lessons in your browser.",
+ "description": "Open, edit and present .notebook lessons in your browser.",
  "start_url": "./",
  "scope": "./",
  "display": "standalone",
@@ -43,6 +43,10 @@
     ]
    }
   }
+ ],
+ "display_override": [
+  "window-controls-overlay",
+  "standalone"
  ],
  "launch_handler": {
   "client_mode": "navigate-new"
