@@ -1,4 +1,4 @@
-Papaya 0.786 release folder
+Papaya 0.787 release folder
 ========================
 Upload the WHOLE folder to one place on the school web server (it must be https), for example https://papaya.yourschool.example/
   index.html            Papaya itself
